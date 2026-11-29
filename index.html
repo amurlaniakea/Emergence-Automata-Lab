@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergence-Automata-Lab — Modelo de Gray-Scott 2D</title>
+  <style>
+    /* =========================================================================
+       ESTÉTICA DE TERMINAL DE LABORATORIO OSCURO (0 DEPENDENCIAS EXTERNAS)
+       ========================================================================= */
+    :root {
+      --bg-void: #0a0a0c;
+      --bg-panel: #121216;
+      --bg-card: #18181f;
+      --border-line: #27272a;
+      --border-hover: #3f3f46;
+      --text-main: #f4f4f5;
+      --text-dim: #a1a1aa;
+      --text-muted: #71717a;
+      --accent-indigo: #6366f1;
+      --accent-purple: #a855f7;
+      --accent-glow: rgba(99, 102, 241, 0.28);
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --radius: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .lab-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Encabezado */
+    .lab-header {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-line);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lab-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+    }
+
+    .lab-tag {
+      font-size: 0.72rem;
+      color: #c4b5fd;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    /* Disposición principal */
+    .lab-workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 880px) {
+      .lab-workspace {
+        grid-template-columns: 450px minmax(0, 1fr);
+      }
+    }
+
+    .panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-line);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    /* Lienzo toroidal escalado a 450x450 con píxeles nítidos */
+    .canvas-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .canvas-wrapper {
+      width: 450px;
+      height: 450px;
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 1px solid var(--border-line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background-color: #050507;
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.12), 0 14px 34px rgba(0, 0, 0, 0.75);
+    }
+
+    canvas#grayScottCanvas {
+      display: block;
+      width: 450px;
+      height: 450px;
+      max-width: 100%;
+      max-height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .canvas-caption {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    .fps-readout {
+      color: #a5b4fc;
+    }
+
+    /* Controles */
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-heading {
+      margin: 0 0 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #a5b4fc;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .slider-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-line);
+      border-radius: 6px;
+      padding: 12px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .slider-label {
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .slider-value {
+      color: #c4b5fd;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-indigo);
+      cursor: pointer;
+      height: 20px;
+      margin: 0;
+    }
+
+    .slider-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Botones de preajustes y perturbación */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-main);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-line);
+      border-radius: 6px;
+      padding: 9px 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent-indigo);
+      background-color: #1e1e29;
+    }
+
+    button:focus-visible,
+    input[type="range"]:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--accent-indigo);
+      outline-offset: 2px;
+    }
+
+    button.preset-btn.active {
+      border-color: var(--accent-indigo);
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(168, 85, 247, 0.14));
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35);
+    }
+
+    .preset-title {
+      display: block;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .preset-params {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    button.reset-btn {
+      width: 100%;
+      text-align: center;
+      font-weight: 700;
+      color: #e0e7ff;
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.28), rgba(168, 85, 247, 0.24));
+      border-color: rgba(99, 102, 241, 0.6);
+      padding: 11px 14px;
+    }
+
+    button.reset-btn:hover {
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.4), rgba(168, 85, 247, 0.35));
+      border-color: #818cf8;
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    /* Bloque colapsable de honestidad epistemológica */
+    details.epistemic-box {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-line);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+    }
+
+    details.epistemic-box > summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: #c4b5fd;
+      list-style: none;
+      user-select: none;
+    }
+
+    details.epistemic-box > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.epistemic-box[open] > summary {
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .doc-content {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: var(--text-dim);
+      font-size: 0.78rem;
+    }
+
+    .doc-content h3 {
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    .doc-content p {
+      margin: 0;
+    }
+
+    .formula-block {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: #e4e4e7;
+      font-size: 0.75rem;
+      overflow-x: auto;
+    }
+
+    .error-banner {
+      display: none;
+      background-color: rgba(127, 29, 29, 0.35);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="lab-container">
+    <header class="lab-header">
+      <h1 class="lab-title">EMERGENCE-AUTOMATA-LAB // GRAY-SCOTT 2D</h1>
+      <span class="lab-tag">0-DEPS · TOROIDE 200×200 · 9-POINT LAPLACIAN</span>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert"></div>
+
+    <main class="lab-workspace">
+      <!-- Lienzo principal -->
+      <section class="canvas-column panel" aria-label="Simulación bidimensional en espacio toroidal">
+        <div class="canvas-wrapper">
+          <canvas id="grayScottCanvas" width="200" height="200"></canvas>
+        </div>
+        <div class="canvas-caption">
+          <span>Arrastra para inyectar compuesto <strong>V</strong> (semilla viva)</span>
+          <span class="fps-readout" id="fpsReadout">FPS: -- | Paso: 0</span>
+        </div>
+      </section>
+
+      <!-- Controles de parámetros y preajustes -->
+      <section class="controls-column" aria-label="Parámetros y preajustes del modelo">
+        <div class="panel">
+          <h2 class="section-heading">Parámetros Cinéticos</h2>
+          <div class="slider-group">
+            <div class="slider-card">
+              <div class="slider-top">
+                <label class="slider-label" for="feedSlider">Tasa de Alimentación (F)</label>
+                <span class="slider-value" id="feedValue">0.0545</span>
+              </div>
+              <input
+                id="feedSlider"
+                type="range"
+                min="0.0100"
+                max="0.0900"
+                step="0.0001"
+                value="0.0545"
+              />
+              <div class="slider-bounds">
+                <span>0.0100</span>
+                <span>0.0900</span>
+              </div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-top">
+                <label class="slider-label" for="killSlider">Tasa de Eliminación (k)</label>
+                <span class="slider-value" id="killValue">0.0620</span>
+              </div>
+              <input
+                id="killSlider"
+                type="range"
+                min="0.0450"
+                max="0.0700"
+                step="0.0001"
+                value="0.0620"
+              />
+              <div class="slider-bounds">
+                <span>0.0450</span>
+                <span>0.0700</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="section-heading">Preajustes de Turing (Presets)</h2>
+          <div class="presets-grid" id="presetsGrid">
+            <button
+              type="button"
+              class="preset-btn active"
+              data-f="0.0545"
+              data-k="0.0620"
+            >
+              <span class="preset-title">Bacterias/Mitosis</span>
+              <span class="preset-params">F=0.0545 · k=0.0620</span>
+            </button>
+
+            <button
+              type="button"
+              class="preset-btn"
+              data-f="0.0367"
+              data-k="0.0649"
+            >
+              <span class="preset-title">Corales/Laberinto</span>
+              <span class="preset-params">F=0.0367 · k=0.0649</span>
+            </button>
+
+            <button
+              type="button"
+              class="preset-btn"
+              data-f="0.0260"
+              data-k="0.0530"
+            >
+              <span class="preset-title">Ondas Caóticas</span>
+              <span class="preset-params">F=0.0260 · k=0.0530</span>
+            </button>
+
+            <button
+              type="button"
+              class="preset-btn"
+              data-f="0.0290"
+              data-k="0.0570"
+            >
+              <span class="preset-title">Solitones/Puntos</span>
+              <span class="preset-params">F=0.0290 · k=0.0570</span>
+            </button>
+          </div>
+
+          <button type="button" class="reset-btn" id="perturbResetBtn">
+            Perturbar / Resetear (U=1.0, V=0.0 + Semilla Aleatoria V)
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Documentación técnica y honestidad epistemológica -->
+    <details class="epistemic-box">
+      <summary>[+] Documentación Técnica, Honestidad Epistemológica y Límites de Hardware</summary>
+      <div class="doc-content">
+        <h3>1. Ecuaciones de Diferencias Finintas y Operador de 9 Puntos</h3>
+        <p>
+          El modelo de reacción-difusión de Gray-Scott acopla dos campos escalares adimensionales <em>u(x,y,t)</em> y <em>v(x,y,t)</em> sobre una rejilla discreta de 200 × 200 celdas con paso temporal <em>Δt = 1.0</em> e integración explícita de Euler:
+        </p>
+        <div class="formula-block">
+          ∂u/∂t = Du · ∇²u − u·v² + F·(1 − u)<br />
+          ∂v/∂t = Dv · ∇²v + u·v² − (F + k)·v<br /><br />
+          ∇²φ(x,y) = −1.0·φ(x,y) + 0.2·[φ(x±1,y) + φ(x,y±1)] + 0.05·[φ(x±1,y±1)]
+        </div>
+        <p>
+          Los coeficientes de difusión se fijan en <em>Du = 0.2097</em> y <em>Dv = 0.1050</em>, con condiciones periódicas toroidales mediante aritmética modular envolvente en ambos ejes. En cada fotograma se ejecutan 10 subpasos físicos antes de renderizar a <code>ImageData</code>.
+        </p>
+
+        <h3>2. Alcance y Honestidad Epistemológica</h3>
+        <p>
+          Este simulador es una <strong>idealización matemática determinista</strong> en espacio y tiempo discretos. No incluye ruido estocástico macroscópico (salvo el muestreo inicial aleatorio de la semilla o la perturbación manual del usuario), ni modela bioquímica celular real, transporte advectivo, geometría tridimensional ni termodinámica microscópica de no-equilibrio con fluctuaciones térmicas explícitas. Las analogías biológicas ("Bacterias/Mitosis", "Corales/Laberinto", "Ondas Caóticas", "Solitones/Puntos") son ilustrativas de regímenes de autoorganización morfológica.
+        </p>
+
+        <h3>3. Límites Físicos y de Hardware en JavaScript Plano</h3>
+        <p>
+          La integración corre de forma <strong>síncrona en un único hilo de CPU</strong> (el hilo principal del navegador) usando <code>Float32Array</code> sin WebGL ni Web Workers. Cada fotograma realiza 10 × 200 × 200 = 400,000 evaluaciones de stencil de 9 puntos más reacción cúbica. Si el sistema anfitrión sufre estrangulamiento térmico, ahorro de energía o carga pesada en otras pestañas, el tiempo de cómputo por fotograma puede superar el presupuesto de 16.67 ms (60 Hz), reduciendo los FPS efectivos o introduciendo latencia en la respuesta del cursor. Aumentar drásticamente la resolución o los subpasos en este entorno síncrono bloqueará la interfaz.
+        </p>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =======================================================================
+      // CONSTANTES DE SIMULACIÓN Y TOPOLOGÍA TOROIDAL
+      // =======================================================================
+      const GRID_SIZE = 200;
+      const CELL_COUNT = GRID_SIZE * GRID_SIZE;
+      const SUB_STEPS = 10; // Entre 8 y 12 subpasos físicos por requestAnimationFrame
+      const DT = 1.0;
+
+      // Coeficientes de difusión clásicos del régimen Gray-Scott
+      const DU = 0.2097;
+      const DV = 0.1050;
+
+      // Pesos del Laplaciano discreto de 9 puntos:
+      // centro: -1.0, ortogonales: 0.2, diagonales: 0.05
+      const W_CENTER = -1.0;
+      const W_ORTHO = 0.2;
+      const W_DIAG = 0.05;
+
+      // Radio de siembra al arrastrar el ratón o puntero (en celdas de la rejilla 200x200)
+      const PAINT_RADIUS = 5;
+
+      // =======================================================================
+      // ESTADO Y BUFFERS EN MEMORIA CONTIGUA (Float32Array)
+      // =======================================================================
+      let uBuf = new Float32Array(CELL_COUNT);
+      let vBuf = new Float32Array(CELL_COUNT);
+      let nextUBuf = new Float32Array(CELL_COUNT);
+      let nextVBuf = new Float32Array(CELL_COUNT);
+
+      let feedRate = 0.0545;
+      let killRate = 0.0620;
+      let stepCounter = 0;
+
+      let isPainting = false;
+      let lastPointerCell = null;
+
+      // Referencias DOM
+      const canvas = document.getElementById("grayScottCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const imageData = ctx.createImageData(GRID_SIZE, GRID_SIZE);
+      const rgbaPixels = imageData.data;
+
+      const feedSlider = document.getElementById("feedSlider");
+      const killSlider = document.getElementById("killSlider");
+      const feedValueEl = document.getElementById("feedValue");
+      const killValueEl = document.getElementById("killValue");
+      const presetsGrid = document.getElementById("presetsGrid");
+      const presetButtons = Array.from(presetsGrid.querySelectorAll(".preset-btn"));
+      const perturbResetBtn = document.getElementById("perturbResetBtn");
+      const fpsReadout = document.getElementById("fpsReadout");
+      const errorBanner = document.getElementById("errorBanner");
+
+      // Tabla de colores precalculada (256 entradas RGB) con estética azul/púrpura neón
+      const paletteRGB = buildNeonPalette();
+
+      function buildNeonPalette() {
+        const lut = new Uint8ClampedArray(256 * 3);
+        for (let i = 0; i < 256; i++) {
+          const t = i / 255;
+          // Curva suave desde negro profundo (#0a0a0c) -> índigo (#6366f1) -> púrpura/violeta brillante
+          const s = Math.pow(t, 0.78);
+          let r, g, b;
+          if (s < 0.5) {
+            const local = s * 2.0;
+            r = 10 + local * (99 - 10);
+            g = 10 + local * (102 - 10);
+            b = 12 + local * (241 - 12);
+          } else {
+            const local = (s - 0.5) * 2.0;
+            r = 99 + local * (216 - 99);
+            g = 102 + local * (110 - 102);
+            b = 241 + local * (255 - 241);
+          }
+          lut[i * 3] = Math.min(255, Math.max(0, Math.round(r)));
+          lut[i * 3 + 1] = Math.min(255, Math.max(0, Math.round(g)));
+          lut[i * 3 + 2] = Math.min(255, Math.max(0, Math.round(b)));
+        }
+        return lut;
+      }
+
+      function reportError(err) {
+        errorBanner.style.display = "block";
+        errorBanner.textContent = "Error en simulación: " + (err && err.message ? err.message : String(err));
+      }
+
+      // =======================================================================
+      // INICIALIZACIÓN Y SIEMBRA DE CONDICIONES INICIALES
+      // =======================================================================
+      function clearFieldUniformU() {
+        uBuf.fill(1.0);
+        vBuf.fill(0.0);
+        nextUBuf.fill(1.0);
+        nextVBuf.fill(0.0);
+        stepCounter = 0;
+      }
+
+      function seedRandomCenterV() {
+        clearFieldUniformU();
+
+        // Posición central con pequeña deriva aleatoria para evitar simetrías triviales
+        const jitterX = Math.floor((Math.random() - 0.5) * 24);
+        const jitterY = Math.floor((Math.random() - 0.5) * 24);
+        const cx = Math.floor(GRID_SIZE / 2) + jitterX;
+        const cy = Math.floor(GRID_SIZE / 2) + jitterY;
+        const radius = 9 + Math.floor(Math.random() * 6);
+
+        for (let dy = -radius; dy <= radius; dy++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            if (dx * dx + dy * dy <= radius * radius) {
+              const x = (cx + dx + GRID_SIZE) % GRID_SIZE;
+              const y = (cy + dy + GRID_SIZE) % GRID_SIZE;
+              const idx = y * GRID_SIZE + x;
+              // Perturbación local aleatoria dentro de la semilla
+              const rnd = Math.random();
+              uBuf[idx] = 0.50 + (rnd - 0.5) * 0.08;
+              vBuf[idx] = 0.25 + (0.5 - rnd) * 0.08;
+            }
+          }
+        }
+      }
+
+      // =======================================================================
+      // NÚCLEO NUMÉRICO: LAPLACIANO DE 9 PUNTOS + EULER EXPLÍCITO EN TOROIDE
+      // =======================================================================
+      function stepSimulation() {
+        const N = GRID_SIZE;
+        const f = feedRate;
+        const k = killRate;
+
+        for (let y = 0; y < N; y++) {
+          const yUp = (y - 1 + N) % N;
+          const yDown = (y + 1) % N;
+          const row = y * N;
+          const rowUp = yUp * N;
+          const rowDown = yDown * N;
+
+          for (let x = 0; x < N; x++) {
+            const xLeft = (x - 1 + N) % N;
+            const xRight = (x + 1) % N;
+
+            const idx = row + x;
+            const u = uBuf[idx];
+            const v = vBuf[idx];
+
+            // Convolución discreta de 9 puntos para U
+            const lapU =
+              W_CENTER * u +
+              W_ORTHO * (uBuf[row + xLeft] + uBuf[row + xRight] + uBuf[rowUp + x] + uBuf[rowDown + x]) +
+              W_DIAG * (uBuf[rowUp + xLeft] + uBuf[rowUp + xRight] + uBuf[rowDown + xLeft] + uBuf[rowDown + xRight]);
+
+            // Convolución discreta de 9 puntos para V
+            const lapV =
+              W_CENTER * v +
+              W_ORTHO * (vBuf[row + xLeft] + vBuf[row + xRight] + vBuf[rowUp + x] + vBuf[rowDown + x]) +
+              W_DIAG * (vBuf[rowUp + xLeft] + vBuf[rowUp + xRight] + vBuf[rowDown + xLeft] + vBuf[rowDown + xRight]);
+
+            const uvv = u * v * v;
+            const duDt = DU * lapU - uvv + f * (1.0 - u);
+            const dvDt = DV * lapV + uvv - (f + k) * v;
+
+            let uVal = u + duDt * DT;
+            let vVal = v + dvDt * DT;
+
+            // Acotación física numérica en [0.0, 1.0]
+            if (uVal < 0.0) uVal = 0.0;
+            else if (uVal > 1.0) uVal = 1.0;
+
+            if (vVal < 0.0) vVal = 0.0;
+            else if (vVal > 1.0) vVal = 1.0;
+
+            nextUBuf[idx] = uVal;
+            nextVBuf[idx] = vVal;
+          }
+        }
+
+        // Intercambio de referencias sin asignación en heap
+        let swap = uBuf;
+        uBuf = nextUBuf;
+        nextUBuf = swap;
+
+        swap = vBuf;
+        vBuf = nextVBuf;
+        nextVBuf = swap;
+
+        stepCounter += 1;
+      }
+
+      // =======================================================================
+      // RENDERIZADO DIRECTO SOBRE IMAGEDATA (200x200)
+      // =======================================================================
+      function renderFrame() {
+        for (let i = 0; i < CELL_COUNT; i++) {
+          // Realce del contraste de V en el rango típico [0, ~0.35]
+          const vNorm = Math.min(1.0, Math.max(0.0, vBuf[i] * 2.85));
+          const lutOffset = Math.floor(vNorm * 255) * 3;
+          const p = i * 4;
+          rgbaPixels[p] = paletteRGB[lutOffset];
+          rgbaPixels[p + 1] = paletteRGB[lutOffset + 1];
+          rgbaPixels[p + 2] = paletteRGB[lutOffset + 2];
+          rgbaPixels[p + 3] = 255;
+        }
+        ctx.putImageData(imageData, 0, 0);
+      }
+
+      // =======================================================================
+      // INTERACCIÓN CON RATÓN / PUNTERO PARA SIEMBRA EN VIVO
+      // =======================================================================
+      function clientToGridCell(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) {
+          return { gx: Math.floor(GRID_SIZE / 2), gy: Math.floor(GRID_SIZE / 2) };
+        }
+        const normX = (clientX - rect.left) / rect.width;
+        const normY = (clientY - rect.top) / rect.height;
+        const gx = Math.floor(Math.max(0, Math.min(0.999999, normX)) * GRID_SIZE);
+        const gy = Math.floor(Math.max(0, Math.min(0.999999, normY)) * GRID_SIZE);
+        return { gx, gy };
+      }
+
+      function stampSeedAt(cx, cy) {
+        const r = PAINT_RADIUS;
+        const rSq = r * r;
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            if (dx * dx + dy * dy <= rSq) {
+              const x = (cx + dx + GRID_SIZE) % GRID_SIZE;
+              const y = (cy + dy + GRID_SIZE) % GRID_SIZE;
+              const idx = y * GRID_SIZE + x;
+              uBuf[idx] = Math.min(uBuf[idx], 0.50);
+              vBuf[idx] = Math.max(vBuf[idx], 0.25 + Math.random() * 0.12);
+            }
+          }
+        }
+      }
+
+      function stampLine(startCell, endCell) {
+        const dx = endCell.gx - startCell.gx;
+        const dy = endCell.gy - startCell.gy;
+        const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const gx = Math.round(startCell.gx + dx * t);
+          const gy = Math.round(startCell.gy + dy * t);
+          stampSeedAt(gx, gy);
+        }
+      }
+
+      canvas.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        isPainting = true;
+        const cell = clientToGridCell(e.clientX, e.clientY);
+        lastPointerCell = cell;
+        stampSeedAt(cell.gx, cell.gy);
+        renderFrame();
+      });
+
+      canvas.addEventListener("pointermove", function (e) {
+        if (!isPainting) return;
+        const cell = clientToGridCell(e.clientX, e.clientY);
+        if (lastPointerCell) {
+          stampLine(lastPointerCell, cell);
+        } else {
+          stampSeedAt(cell.gx, cell.gy);
+        }
+        lastPointerCell = cell;
+        renderFrame();
+      });
+
+      function stopPainting(e) {
+        if (!isPainting) return;
+        isPainting = false;
+        lastPointerCell = null;
+        if (e && canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      }
+
+      canvas.addEventListener("pointerup", stopPainting);
+      canvas.addEventListener("pointercancel", stopPainting);
+
+      // =======================================================================
+      // SINCRONIZACIÓN DE CONTROLES (F, k, PRESETS Y PERTURBAR/RESETEAR)
+      // =======================================================================
+      function syncParameterDisplays(matchingPresetBtn) {
+        feedSlider.value = feedRate.toFixed(4);
+        killSlider.value = killRate.toFixed(4);
+        feedValueEl.textContent = feedRate.toFixed(4);
+        killValueEl.textContent = killRate.toFixed(4);
+
+        presetButtons.forEach(function (btn) {
+          if (matchingPresetBtn) {
+            btn.classList.toggle("active", btn === matchingPresetBtn);
+          } else {
+            const bf = parseFloat(btn.dataset.f);
+            const bk = parseFloat(btn.dataset.k);
+            const isMatch = Math.abs(bf - feedRate) < 1e-6 && Math.abs(bk - killRate) < 1e-6;
+            btn.classList.toggle("active", isMatch);
+          }
+        });
+      }
+
+      feedSlider.addEventListener("input", function () {
+        feedRate = parseFloat(feedSlider.value);
+        syncParameterDisplays(null);
+      });
+
+      killSlider.addEventListener("input", function () {
+        killRate = parseFloat(killSlider.value);
+        syncParameterDisplays(null);
+      });
+
+      presetButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          feedRate = parseFloat(btn.dataset.f);
+          killRate = parseFloat(btn.dataset.k);
+          syncParameterDisplays(btn);
+          seedRandomCenterV();
+          renderFrame();
+        });
+      });
+
+      perturbResetBtn.addEventListener("click", function () {
+        seedRandomCenterV();
+        renderFrame();
+      });
+
+      // =======================================================================
+      // BUCLE PRINCIPAL DE ANIMACIÓN (requestAnimationFrame)
+      // =======================================================================
+      let framesSinceSample = 0;
+      let lastSampleTimestamp = performance.now();
+      let currentFps = 0;
+
+      function loop(now) {
+        try {
+          for (let s = 0; s < SUB_STEPS; s++) {
+            stepSimulation();
+          }
+          renderFrame();
+
+          framesSinceSample += 1;
+          const elapsed = now - lastSampleTimestamp;
+          if (elapsed >= 500) {
+            currentFps = Math.round((framesSinceSample * 1000) / elapsed);
+            lastSampleTimestamp = now;
+            framesSinceSample = 0;
+          }
+
+          fpsReadout.textContent = "FPS: " + currentFps + " | Paso: " + stepCounter;
+        } catch (err) {
+          reportError(err);
+          return;
+        }
+
+        window.requestAnimationFrame(loop);
+      }
+
+      // Arranque inicial
+      try {
+        syncParameterDisplays(presetButtons[0]);
+        seedRandomCenterV();
+        // Pequeño precalentamiento inicial para mostrar estructura en el primer fotograma
+        for (let i = 0; i < 20; i++) {
+          stepSimulation();
+        }
+        renderFrame();
+        window.requestAnimationFrame(loop);
+      } catch (err) {
+        reportError(err);
+      }
+    })();
+  </script>
+</body>
+</html>
