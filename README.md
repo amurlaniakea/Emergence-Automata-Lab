@@ -1,6 +1,7 @@
 # Emergence-Automata-Lab
 
-[🌐 Ver en vivo en GitHub Pages](https://sil.github.io/Emergence-Automata-Lab/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live%20Demo-00f3ff?style=for-the-badge&logo=github)](https://amurlaniakea.github.io/Emergence-Automata-Lab/)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-ff007f?style=for-the-badge)](LICENSE)
 
 Laboratorio interactivo de **morfogénesis y sistemas fuera del equilibrio** basado en un solucionador numérico por diferencias finitas en 2D del modelo de reacción-difusión de **Gray-Scott**, construido con **0 dependencias externas** (HTML5, CSS3 nativo y JavaScript plano).
 
@@ -35,6 +36,16 @@ Dentro de la propia aplicación (en el bloque desplegable `<details>` inferior) 
 2. **Idealización determinista:** No incorpora ruido estocástico macroscópico (fuera de la siembra inicial o la intervención del usuario), ni bioquímica celular real, advección o termodinámica microscópica completa.
 3. **Límites de ejecución síncrona en JS plano:** Todo el cálculo se ejecuta de forma síncrona en el hilo principal de la CPU; cargas elevadas o limitaciones térmicas/energéticas del equipo pueden afectar la tasa de fotogramas.
 
+---
+
+## 📧 Contacto
+
+- **Autor**: Pedro Sordo Martínez
+- **e-mail**: amurlaniakea@gmail.com
+- **Hugging Face**: [MagoPredator](https://huggingface.co/MagoPredator)
+
+---
+
 ## Licencia
 
-Este proyecto se distribuye bajo la licencia **GNU Affero General Public License v3.0 o posterior** (`AGPL-3.0-or-later`). Consulta el archivo [LICENSE](LICENSE) para más detalles.
+Este proyecto se distribuye bajo la **GNU Affero General Public License v3.0 or later** (`AGPL-3.0-or-later`). Consulta el archivo [LICENSE](LICENSE) para el texto completo.
